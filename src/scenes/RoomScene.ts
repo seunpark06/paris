@@ -42,7 +42,7 @@ export class RoomScene extends ExploreScene {
     this.packed = 0;
     this.packTargets = [];
     this.sparkDots = [];
-    this.band = () => [130, 174];
+    this.band = () => [134, 177];
     if (this.mode === 'final') { this.music = 'room'; this.ambience = 'street'; }
 
     // 창밖 풍경 (창문 영역에만 보이도록 벽이 앞을 가린다)
@@ -67,11 +67,12 @@ export class RoomScene extends ExploreScene {
     I('roomWall', 0, 0, D.BACK).setOrigin(0);
     this.add.tileSprite(0, 120, 320, 60, 'parquet').setOrigin(0).setDepth(D.GROUND).setTint(WARM);
     this.block(0, 110, 320, 22);
-    const bed = I('bed', 238, 172, D.ACTORS + 172).setOrigin(0.5, 1);
+    // 침대는 벽 쪽에 붙이고, 앞으로 걸어서 지나갈 수 있는 통로를 남긴다
+    const bed = I('bed', 238, 160, D.ACTORS + 160).setOrigin(0.5, 1);
     void bed;
-    this.block(190, 132, 96, 40);
+    this.block(192, 140, 92, 20);
     I('nightstand', 300, 150, D.ACTORS + 150).setOrigin(0.5, 1);
-    this.block(290, 136, 20, 14);
+    this.block(291, 140, 18, 10);
     const suitcase = I('suitcaseOpen', 70, 176, D.ACTORS + 176).setOrigin(0.5, 1);
     this.block(58, 166, 26, 10);
     // 스탠드 불빛
@@ -94,30 +95,31 @@ export class RoomScene extends ExploreScene {
 
     if (this.mode === 'night') {
       this.addInteract({
-        x: 238, y: 176, r: 34, label: '이제 잘까?',
+        x: 238, y: 168, r: 34, label: '이제 잘까?',
         use: () => this.sleep(),
       });
-      this.addInteract({ x: 70, y: 178, r: 22, label: '캐리어', use: () => this.say([{ who: 'narration', text: '오늘 산 것들로 캐리어가 조금 더 빵빵해졌다.' }]) });
+      this.addInteract({ x: 70, y: 176, r: 24, label: '캐리어', use: () => this.say([{ who: 'narration', text: '오늘 산 것들로 캐리어가 조금 더 빵빵해졌다.' }]) });
     } else {
       // 짐 챙기기: 세 가지
-      const things: [string, number, number, string][] = [
-        ['icon-postcard', 300, 128, '엽서와 기념품'],
-        ['icon-photo', 210, 138, '사진과 영수증'],
-        ['icon-hud-camera', 160, 168, '카메라'],
+      // [아이콘, 놓인 위치 x/y, 챙기러 서는 위치 x/y, 이름]
+      const things: [string, number, number, number, number, string][] = [
+        ['icon-postcard', 300, 104, 300, 164, '엽서와 기념품'],
+        ['icon-photo', 262, 124, 262, 168, '사진과 영수증'],
+        ['icon-hud-camera', 160, 166, 160, 170, '카메라'],
       ];
-      things.forEach(([tex, x, y, label]) => {
+      things.forEach(([tex, x, y, ix, iy, label]) => {
         const icon = this.textures.exists(tex) ? tex : 'sparkle';
-        const im = this.add.image(x, y, icon).setDepth(D.ACTORS + y + 2).setScale(0.75);
+        const im = this.add.image(x, y, icon).setDepth(D.ACTORS + iy - 6).setScale(0.75);
         this.tweens.add({ targets: im, y: y - 2, yoyo: true, repeat: -1, duration: 900 });
         this.packTargets.push(im);
         this.addInteract({
-          x, y: y + 6, r: 22, label: `${label} 챙기기`, cond: () => im.visible,
+          x: ix, y: iy, r: 26, headY: iy - y + 14, label: `${label} 챙기기`, cond: () => im.visible,
           use: () => this.pack(im, suitcase),
         });
       });
       // 베개 밑 편지
       this.addInteract({
-        x: 214, y: 150, r: 20, label: '베개 밑에 뭔가…',
+        x: 212, y: 168, r: 28, headY: 46, label: '베개 밑에 뭔가…',
         cond: () => this.packed >= 3 && !Save.hasItem('hidden-letter'),
         use: async () => {
           await this.say('room.letter');
@@ -141,7 +143,7 @@ export class RoomScene extends ExploreScene {
     if (this.free) return;
     await wait(this, 800);
     if (this.mode === 'night') {
-      await this.sitTogether(238, 175, 'down', 18);
+      await this.sitTogether(238, 165, 'down', 18);
       await this.say('room.night');
       this.standUp();
     } else {
@@ -161,7 +163,7 @@ export class RoomScene extends ExploreScene {
     if (this.packed >= 3) {
       await this.say('room.pack-done');
       if (!Save.hasItem('hidden-letter')) {
-        const sp = this.add.sprite(214, 146, 'sparkle').setDepth(D.ACTORS + 200).play('sparkle-loop');
+        const sp = this.add.sprite(212, 130, 'sparkle').setDepth(D.ACTORS + 200).play('sparkle-loop');
         this.time.delayedCall(30000, () => sp.destroy());
         await wait(this, 600);
         await this.say([{ who: 'friend', text: '어? 베개 쪽에 뭐가 반짝이는데?' }]);
@@ -173,7 +175,7 @@ export class RoomScene extends ExploreScene {
     const c = await this.ask('오늘은 여기까지 할까?', ['조금만 더 이야기하자', '불 끄고 눕기']);
     if (c === 0) { await this.say('room.talk'); return; }
     this.busy = true;
-    await this.sitTogether(238, 175, 'down', 18);
+    await this.sitTogether(238, 165, 'down', 18);
     this.UI.setHud(false);
     Audio2.sfx('blip', { vol: 0.3 });
     this.tweens.add({ targets: this.lampGlow, alpha: 0, duration: 400 });
