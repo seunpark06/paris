@@ -1,0 +1,21 @@
+{
+  "name": "our-paris-forever",
+  "private": true,
+  "version": "1.0.0",
+  "description": "우리가 머물렀던 파리 — 세은과 혜지의 파리 여행을 담은 2D 픽셀 아트 어드벤처",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "galmuri": "^2.40.3",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}
