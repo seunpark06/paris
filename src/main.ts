@@ -33,6 +33,23 @@ async function loadFonts() {
   }));
 }
 
+/**
+ * 휴대폰 브라우저는 주소창이 나타나고 사라지면서 실제로 보이는 높이가 바뀐다.
+ * visualViewport 높이를 CSS 변수로 넘겨서, 게임이 주소창 뒤로 잘리지 않게 한다.
+ */
+function syncViewport() {
+  const vv = window.visualViewport;
+  const h = Math.round(vv ? vv.height : window.innerHeight);
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  window.scrollTo(0, 0);
+  const g = (window as unknown as { __game?: Phaser.Game }).__game;
+  g?.scale.refresh();
+}
+syncViewport();
+window.addEventListener('resize', syncViewport);
+window.addEventListener('orientationchange', () => setTimeout(syncViewport, 300));
+window.visualViewport?.addEventListener('resize', syncViewport);
+
 loadFonts().then(() => {
   (window as unknown as { __game: Phaser.Game }).__game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -51,4 +68,5 @@ loadFonts().then(() => {
       CathedralScene, DailyScene, RoomScene, EndingScene, UIScene, MapOverlay, DiaryOverlay, AlbumOverlay, SettingsOverlay,
     ],
   });
+  setTimeout(syncViewport, 100);
 });
