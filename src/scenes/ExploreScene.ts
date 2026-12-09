@@ -87,6 +87,8 @@ export abstract class ExploreScene extends Phaser.Scene {
   skyEnabled = true;
   cameraLerp = 0.08;
   followOffsetY = 12;
+  /** 일어서기 등 직후에 같은 키 입력이 다시 상호작용으로 이어지지 않도록 */
+  protected actionBlockUntil = 0;
   runSpeed = 92;
   walkSpeed = 54;
 
@@ -103,6 +105,7 @@ export abstract class ExploreScene extends Phaser.Scene {
     this.litLayers = [];
     this.stars = [];
     this.trail = [];
+    this.actionBlockUntil = 0;
     this.busy = false;
     this.followFriend = true;
     this.lastTint = -1;
@@ -351,6 +354,8 @@ export abstract class ExploreScene extends Phaser.Scene {
     this.friend.setPose('sit', face);
   }
   standUp() {
+    Input.clearAction();
+    this.actionBlockUntil = this.time.now + 400;
     this.player.setPose('idle', 'down');
     this.friend.setPose('idle', 'down');
     this.followFriend = true;
@@ -456,7 +461,8 @@ export abstract class ExploreScene extends Phaser.Scene {
         this.UI.showPrompt(anchor, label);
       } else this.UI.showPrompt(null);
     }
-    if (Input.consumeAction() && this.nearest && !this.busy) {
+    const acted = Input.consumeAction();
+    if (acted && this.nearest && !this.busy && time >= this.actionBlockUntil) {
       const it = this.nearest;
       this.nearest = null;
       this.UI.showPrompt(null);
