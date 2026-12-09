@@ -30,6 +30,16 @@ export class SettingsOverlay extends OverlayBase {
     this.slider(100, '음악', () => s.music, (v) => { s.music = v; apply(); });
     this.slider(132, '효과음', () => s.sfx, (v) => { s.sfx = v; apply(); Audio2.sfx('blip', { vol: 0.6 }); });
     this.toggle(164, '필름 그레인 · 비네트', () => s.grain, (v) => { s.grain = v; apply(); });
+    // 전체 화면 (지원하는 브라우저만 — 안드로이드 크롬 등. 아이폰 사파리는 지원하지 않음)
+    if (this.scale.fullscreen.available) {
+      this.label(224, '전체 화면');
+      const fsBtn = this.add.text(300, 224, '', { fontFamily: FONT, fontSize: '11px', color: INK, backgroundColor: '#f9eed6', padding: { x: 8, y: 3 } }).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+      const draw = () => fsBtn.setText(this.scale.isFullscreen ? '● 켜짐' : '○ 꺼짐 (주소창 숨기기)');
+      // 브라우저 정책상 전체 화면은 손을 뗄 때(pointerup) 요청해야 한다
+      fsBtn.on('pointerup', () => { if (this.scale.isFullscreen) this.scale.stopFullscreen(); else this.scale.startFullscreen(); this.time.delayedCall(300, draw); });
+      this.root.add(fsBtn);
+      draw();
+    }
     this.choice(196, '대사 속도', SPEEDS.map((x) => x[1]), () => SPEEDS.findIndex((x) => x[0] === s.textSpeed), (i) => { s.textSpeed = SPEEDS[i][0]; apply(); });
 
     // 게임 중이면 타이틀로
