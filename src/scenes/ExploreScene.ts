@@ -33,6 +33,8 @@ export interface Interactable {
   use: () => void | Promise<void>;
   follow?: { x: number; y: number };
   headY?: number;
+  /** 다른 상호작용이 근처에 없을 때만, 멈춰서 바라볼 때만 고른다 (친구에게 말 걸기) */
+  lowPriority?: boolean;
 }
 
 interface Trigger {
@@ -148,7 +150,7 @@ export abstract class ExploreScene extends Phaser.Scene {
 
     // 친구에게 말 걸기
     this.interactables.push({
-      x: 0, y: 0, r: 20, follow: this.friend, headY: 36,
+      x: 0, y: 0, r: 22, follow: this.friend, headY: 36, lowPriority: true,
       label: () => `${CHARACTERS[fid].name}에게 말 걸기`,
       use: () => this.chatFriend(),
     });
@@ -446,11 +448,24 @@ export abstract class ExploreScene extends Phaser.Scene {
     let best: Interactable | null = null;
     let bestD = 1e9;
     if (!this.busy && !this.UI.dialogueActive) {
-      for (const it of this.interactables) {
-        if (it.cond && !it.cond()) continue;
-        const ix = it.follow ? it.follow.x : it.x, iy = it.follow ? it.follow.y : it.y;
-        const d = Math.hypot(ix - this.player.x, (iy - this.player.y) * 1.4);
-        if (d < it.r && d < bestD) { best = it; bestD = d; }
+      const standing = this.player.pose === 'idle';
+      for (const pass of [false, true]) {
+        for (const it of this.interactables) {
+          if (!!it.lowPriority !== pass) continue;
+          if (it.cond && !it.cond()) continue;
+          const ix = it.follow ? it.follow.x : it.x, iy = it.follow ? it.follow.y : it.y;
+          if (pass) {
+            // 친구: 걷는 중엔 띄우지 않고, 친구 쪽을 바라보고 있을 때만
+            if (!standing) continue;
+            const dx = ix - this.player.x, dy = iy - this.player.y;
+            const f = this.player.facing;
+            const facingIt = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? f === 'left' : f === 'right') : (dy < 0 ? f === 'up' : f === 'down');
+            if (!facingIt) continue;
+          }
+          const d = Math.hypot(ix - this.player.x, (iy - this.player.y) * 1.4);
+          if (d < it.r && d < bestD) { best = it; bestD = d; }
+        }
+        if (best) break;
       }
     }
     if (best !== this.nearest) {
